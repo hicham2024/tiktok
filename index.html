@@ -1,0 +1,515 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Outil anti-spam TikTok Live Pro</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #111827;
+      --card2: #1f2937;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --safe: #22c55e;
+      --accent: #38bdf8;
+      --purple: #a78bfa;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(135deg, #020617, var(--bg));
+      color: var(--text);
+      padding: 20px;
+    }
+    h1 { margin: 0 0 8px; font-size: 26px; }
+    h2 { margin-top: 0; }
+    p { color: var(--muted); line-height: 1.5; }
+    .container { max-width: 1320px; margin: auto; }
+    .grid { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 16px; }
+    .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; }
+    .card {
+      background: rgba(17, 24, 39, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+    }
+    textarea, input, select {
+      width: 100%;
+      background: #020617;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    textarea { min-height: 250px; resize: vertical; }
+    button {
+      background: var(--accent);
+      color: #00111f;
+      border: none;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-weight: bold;
+      cursor: pointer;
+      margin: 6px 6px 6px 0;
+    }
+    button.secondary { background: #334155; color: var(--text); }
+    button.danger { background: var(--danger); color: white; }
+    button.warning { background: var(--warning); color: #111827; }
+    button.purple { background: var(--purple); color: #111827; }
+    button.activeRaid { background: var(--danger); color: #fff; animation: pulse 1s infinite; }
+    @keyframes pulse { 0%,100%{ transform: scale(1); } 50%{ transform: scale(1.03); } }
+    .stats { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-top: 12px; }
+    .stat { background: var(--card2); padding: 12px; border-radius: 12px; }
+    .stat strong { display: block; font-size: 24px; margin-bottom: 4px; }
+    .badge { display: inline-block; padding: 4px 8px; border-radius: 999px; font-size: 12px; font-weight: bold; white-space: nowrap; }
+    .critical { background: rgba(239,68,68,0.32); color: #fff; border: 1px solid rgba(239,68,68,.7); }
+    .high { background: rgba(239,68,68,0.18); color: #fecaca; }
+    .medium { background: rgba(245,158,11,0.18); color: #fde68a; }
+    .low { background: rgba(34,197,94,0.18); color: #bbf7d0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border-bottom: 1px solid #334155; padding: 9px; text-align: left; vertical-align: top; }
+    th { color: #cbd5e1; position: sticky; top: 0; background: #111827; }
+    .message { max-width: 520px; word-break: break-word; color: #e2e8f0; }
+    .small { font-size: 12px; color: var(--muted); }
+    .alert {
+      display: none;
+      border: 1px solid rgba(239,68,68,.45);
+      background: rgba(239,68,68,.13);
+      color: #fecaca;
+      padding: 12px;
+      border-radius: 12px;
+      margin: 12px 0;
+      font-weight: bold;
+    }
+    .rules span, .pill {
+      display: inline-block;
+      background: #020617;
+      border: 1px solid #334155;
+      padding: 6px 9px;
+      border-radius: 999px;
+      margin: 4px;
+      font-size: 13px;
+    }
+    .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .scroll { max-height: 460px; overflow: auto; }
+    .raidMode .card { border-color: rgba(239,68,68,.5); }
+    .raidMode body, body.raidMode { background: radial-gradient(circle at top, rgba(239,68,68,.25), #020617 45%); }
+    @media (max-width: 950px) {
+      .grid, .grid3 { grid-template-columns: 1fr; }
+      .stats { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🛡️ Outil anti-spam TikTok Live Pro</h1>
+    <p>Colle les commentaires du live. Format conseillé : <strong>@username : message</strong>. L’outil détecte les caractères suspects, les messages répétés, les variantes, calcule un score de risque et prépare les exports pour tes modérateurs.</p>
+
+    <div class="grid">
+      <div class="card">
+        <h2>Commentaires à analyser</h2>
+        <textarea id="input" placeholder="Exemple :&#10;@compte1 : ꧄⸻꧄⸻ انسخ وخرب البثوث&#10;@compte2 : signalement&#10;@compte3 : ꧄⸻꧄⸻꧄⸻"></textarea>
+        <div class="row">
+          <button onclick="analyze()">Analyser</button>
+          <button class="secondary" onclick="loadExample()">Charger exemple</button>
+          <button class="danger" onclick="clearAll()">Vider</button>
+          <button class="warning" onclick="toggleSound()" id="soundBtn">Son : activé</button>
+          <button class="purple" onclick="toggleRaidMode()" id="raidBtn">Mode raid : off</button>
+        </div>
+        <div class="alert" id="alertBox">🚨 Raid probable détecté : forte répétition, caractères suspects ou comptes déjà blacklistés.</div>
+
+        <div class="stats">
+          <div class="stat"><strong id="totalCount">0</strong><span>Total lignes</span></div>
+          <div class="stat"><strong id="suspectCount">0</strong><span>Suspects</span></div>
+          <div class="stat"><strong id="criticalCount">0</strong><span>Critiques</span></div>
+          <div class="stat"><strong id="duplicateCount">0</strong><span>Doublons</span></div>
+          <div class="stat"><strong id="banCount">0</strong><span>À bannir</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Filtres & exports</h2>
+        <p class="small">Ajoute ces mots/caractères dans les filtres TikTok LIVE.</p>
+        <div class="rules" id="rulesList"></div>
+        <button onclick="copyFilters()">Copier les filtres</button>
+        <h3>Exporter usernames suspects</h3>
+        <textarea id="exportBox" placeholder="Les usernames suspects apparaîtront ici..." style="min-height:130px"></textarea>
+        <button onclick="copyUsers()">Copier usernames</button>
+        <button onclick="downloadUsers()">Télécharger .txt</button>
+        <button onclick="downloadCSV()">Télécharger .csv</button>
+        <button onclick="downloadJSON()">Télécharger .json</button>
+      </div>
+    </div>
+
+    <div class="grid3">
+      <div class="card">
+        <h2>Blacklist locale</h2>
+        <p class="small">Sauvegardée dans ton navigateur. Un compte blacklisté ressortira automatiquement en risque élevé.</p>
+        <textarea id="blacklistBox" placeholder="@compte1&#10;@compte2" style="min-height:140px"></textarea>
+        <button onclick="saveBlacklist()">Sauvegarder blacklist</button>
+        <button class="secondary" onclick="loadBlacklist()">Recharger</button>
+        <button class="danger" onclick="clearBlacklist()">Effacer blacklist</button>
+      </div>
+
+      <div class="card">
+        <h2>Mots personnalisés</h2>
+        <p class="small">Ajoute tes propres mots suspects, un par ligne.</p>
+        <textarea id="customTermsBox" placeholder="exemple :&#10;mass report&#10;تبليغ جماعي" style="min-height:140px"></textarea>
+        <button onclick="saveCustomTerms()">Sauvegarder mots</button>
+        <button class="secondary" onclick="loadCustomTerms()">Recharger</button>
+      </div>
+
+      <div class="card">
+        <h2>Résumé raid</h2>
+        <div id="summaryBox" class="small">Aucune analyse pour le moment.</div>
+        <button onclick="copySummary()">Copier résumé pour TikTok</button>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:16px">
+      <h2>Résultats</h2>
+      <div class="scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>Risque</th>
+              <th>Score</th>
+              <th>Username</th>
+              <th>Raisons</th>
+              <th>Message</th>
+            </tr>
+          </thead>
+          <tbody id="results"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+<script>
+  const baseSuspiciousTerms = [
+    "꧄", "⸻", "انسخ", "خرب", "البثوث", "خرب البث", "انسخ وخرب", "signalement", "تبليغ", "بلاغ", "report", "mass report"
+  ];
+
+  let soundEnabled = true;
+  let raidMode = false;
+  let lastAnalysisRows = [];
+  let lastSummary = "";
+
+  function getSuspiciousTerms() {
+    const custom = document.getElementById('customTermsBox').value
+      .split('\n').map(x => x.trim()).filter(Boolean);
+    return Array.from(new Set([...baseSuspiciousTerms, ...custom]));
+  }
+
+  function hardNormalize(text) {
+    return text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+      .replace(/[\s\n\r\t]+/g, '')
+      .replace(/[.,!?؛،:：_\-—]/g, '')
+      .trim();
+  }
+
+  function normalizeMessage(text) {
+    return text
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/[\u200B-\u200F\u202A-\u202E\u2060\uFEFF]/g, '')
+      .replace(/\s+/g, " ")
+      .replace(/[.,!?؛،]/g, "")
+      .trim();
+  }
+
+  function extractUserAndMessage(line) {
+    const match = line.match(/^\s*(@?[\w.\-ء-ي]+)\s*[:：-]\s*(.+)$/u);
+    if (match) {
+      return { user: match[1].startsWith('@') ? match[1] : '@' + match[1], message: match[2] };
+    }
+    return { user: "inconnu", message: line.trim() };
+  }
+
+  function repeatedExoticScore(message) {
+    const exoticMatches = message.match(/[꧄⸻۞۩ـ࿇༒٭※✦✧]/gu) || [];
+    let score = 0;
+    if (exoticMatches.length >= 2) score += 2;
+    if (exoticMatches.length >= 8) score += 3;
+    if (exoticMatches.length >= 20) score += 5;
+    if (/(꧄|⸻).*(꧄|⸻).*(꧄|⸻)/u.test(message)) score += 3;
+    return { score, count: exoticMatches.length };
+  }
+
+  function levenshtein(a, b) {
+    if (a.length > b.length) [a, b] = [b, a];
+    const row = Array(a.length + 1).fill(0).map((_, i) => i);
+    for (let i = 1; i <= b.length; i++) {
+      let prev = i;
+      for (let j = 1; j <= a.length; j++) {
+        const val = b[i - 1] === a[j - 1] ? row[j - 1] : Math.min(row[j - 1] + 1, prev + 1, row[j] + 1);
+        row[j - 1] = prev;
+        prev = val;
+      }
+      row[a.length] = prev;
+    }
+    return row[a.length];
+  }
+
+  function similarity(a, b) {
+    a = hardNormalize(a); b = hardNormalize(b);
+    if (!a || !b) return 0;
+    const maxLen = Math.max(a.length, b.length);
+    return 1 - levenshtein(a, b) / maxLen;
+  }
+
+  function getBlacklistSet() {
+    return new Set(document.getElementById('blacklistBox').value.split('\n').map(x => x.trim()).filter(Boolean));
+  }
+
+  function playAlertSound() {
+    if (!soundEnabled) return;
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [880, 660, 880].forEach((freq, idx) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      oscillator.type = "sine";
+      oscillator.frequency.value = freq;
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(0.14, ctx.currentTime + idx * 0.16);
+      oscillator.start(ctx.currentTime + idx * 0.16);
+      oscillator.stop(ctx.currentTime + idx * 0.16 + 0.12);
+    });
+  }
+
+  function analyze() {
+    const raw = document.getElementById('input').value;
+    const lines = raw.split('\n').map(l => l.trim()).filter(Boolean);
+    const resultsBody = document.getElementById('results');
+    resultsBody.innerHTML = "";
+
+    const suspiciousTerms = getSuspiciousTerms();
+    const blacklist = getBlacklistSet();
+    const normalizedCounts = {};
+    const parsed = lines.map(line => {
+      const item = extractUserAndMessage(line);
+      const norm = normalizeMessage(item.message);
+      const hard = hardNormalize(item.message);
+      normalizedCounts[hard] = (normalizedCounts[hard] || 0) + 1;
+      return { ...item, norm, hard };
+    });
+
+    let suspectCount = 0;
+    let criticalCount = 0;
+    let duplicateCount = 0;
+    const banUsers = new Set();
+    lastAnalysisRows = [];
+
+    parsed.forEach((item, idx) => {
+      let score = 0;
+      const reasons = [];
+
+      if (blacklist.has(item.user)) {
+        score += 10;
+        reasons.push("compte déjà blacklisté");
+      }
+
+      suspiciousTerms.forEach(term => {
+        if (item.message.includes(term) || hardNormalize(item.message).includes(hardNormalize(term))) {
+          score += 3;
+          reasons.push("mot/caractère bloqué: " + term);
+        }
+      });
+
+      const exotic = repeatedExoticScore(item.message);
+      score += exotic.score;
+      if (exotic.count >= 2) reasons.push("caractères exotiques répétés: " + exotic.count);
+
+      if (normalizedCounts[item.hard] >= 2) {
+        score += 5;
+        duplicateCount++;
+        reasons.push("message identique répété x" + normalizedCounts[item.hard]);
+      }
+
+      for (let j = 0; j < parsed.length; j++) {
+        if (j !== idx && item.hard.length > 8 && parsed[j].hard.length > 8) {
+          const sim = similarity(item.message, parsed[j].message);
+          if (sim >= 0.86 && item.hard !== parsed[j].hard) {
+            score += 3;
+            reasons.push("variante très similaire détectée");
+            break;
+          }
+        }
+      }
+
+      if (item.message.length > 120 && exotic.count >= 8) {
+        score += 4;
+        reasons.push("message long + symboles répétitifs");
+      }
+
+      let risk = "Faible";
+      let cls = "low";
+      if (score >= 14) { risk = "Critique"; cls = "critical"; criticalCount++; }
+      else if (score >= 8) { risk = "Élevé"; cls = "high"; }
+      else if (score >= 4) { risk = "Moyen"; cls = "medium"; }
+
+      if (score >= 4) {
+        suspectCount++;
+        if (item.user !== "inconnu") banUsers.add(item.user);
+      }
+
+      const rowData = { risk, score, user: item.user, reasons: reasons.join(' | '), message: item.message };
+      lastAnalysisRows.push(rowData);
+
+      const row = document.createElement('tr');
+      row.innerHTML = `
+        <td><span class="badge ${cls}">${risk}</span></td>
+        <td>${score}</td>
+        <td>${escapeHtml(item.user)}</td>
+        <td>${reasons.length ? escapeHtml(reasons.join(' | ')) : '<span class="small">aucune</span>'}</td>
+        <td class="message">${escapeHtml(item.message)}</td>
+      `;
+      resultsBody.appendChild(row);
+    });
+
+    document.getElementById('totalCount').textContent = lines.length;
+    document.getElementById('suspectCount').textContent = suspectCount;
+    document.getElementById('criticalCount').textContent = criticalCount;
+    document.getElementById('duplicateCount').textContent = duplicateCount;
+    document.getElementById('banCount').textContent = banUsers.size;
+    document.getElementById('exportBox').value = Array.from(banUsers).join('\n');
+
+    const raid = suspectCount >= 5 || criticalCount >= 2 || duplicateCount >= 5 || (lines.length >= 10 && suspectCount / lines.length > 0.4);
+    document.getElementById('alertBox').style.display = raid ? 'block' : 'none';
+    if (raid) playAlertSound();
+
+    lastSummary = buildSummary(lines.length, suspectCount, criticalCount, duplicateCount, banUsers.size);
+    document.getElementById('summaryBox').textContent = lastSummary;
+  }
+
+  function buildSummary(total, suspects, critical, duplicates, users) {
+    const date = new Date().toLocaleString('fr-FR');
+    return `Résumé anti-spam TikTok LIVE - ${date}\n\nAnalyse de ${total} commentaires. ${suspects} commentaires suspects détectés, dont ${critical} critiques. ${duplicates} messages répétés ou quasi identiques. ${users} usernames suspects exportés. Le raid semble basé sur spam coordonné, caractères spéciaux répétitifs et incitation à copier/coller des messages pour perturber le live.`;
+  }
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>'"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
+  }
+
+  function copyUsers() {
+    const box = document.getElementById('exportBox');
+    box.select();
+    document.execCommand('copy');
+  }
+
+  function copyFilters() {
+    navigator.clipboard.writeText(getSuspiciousTerms().join('\n'));
+  }
+
+  function copySummary() {
+    navigator.clipboard.writeText(lastSummary || document.getElementById('summaryBox').textContent);
+  }
+
+  function downloadUsers() {
+    downloadFile('usernames_suspects_tiktok.txt', document.getElementById('exportBox').value, 'text/plain');
+  }
+
+  function downloadCSV() {
+    const header = ['risk','score','username','reasons','message'];
+    const rows = lastAnalysisRows.map(r => [r.risk, r.score, r.user, r.reasons, r.message]);
+    const csv = [header, ...rows].map(row => row.map(cell => '"' + String(cell).replace(/"/g, '""') + '"').join(',')).join('\n');
+    downloadFile('analyse_spam_tiktok.csv', csv, 'text/csv');
+  }
+
+  function downloadJSON() {
+    downloadFile('analyse_spam_tiktok.json', JSON.stringify({ createdAt: new Date().toISOString(), summary: lastSummary, rows: lastAnalysisRows }, null, 2), 'application/json');
+  }
+
+  function downloadFile(filename, text, type) {
+    const blob = new Blob([text], { type });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundBtn').textContent = soundEnabled ? 'Son : activé' : 'Son : désactivé';
+  }
+
+  function toggleRaidMode() {
+    raidMode = !raidMode;
+    document.body.classList.toggle('raidMode', raidMode);
+    const btn = document.getElementById('raidBtn');
+    btn.textContent = raidMode ? 'Mode raid : ON' : 'Mode raid : off';
+    btn.classList.toggle('activeRaid', raidMode);
+  }
+
+  function clearAll() {
+    document.getElementById('input').value = '';
+    document.getElementById('results').innerHTML = '';
+    document.getElementById('exportBox').value = '';
+    document.getElementById('alertBox').style.display = 'none';
+    document.getElementById('totalCount').textContent = '0';
+    document.getElementById('suspectCount').textContent = '0';
+    document.getElementById('criticalCount').textContent = '0';
+    document.getElementById('duplicateCount').textContent = '0';
+    document.getElementById('banCount').textContent = '0';
+    document.getElementById('summaryBox').textContent = 'Aucune analyse pour le moment.';
+    lastAnalysisRows = [];
+    lastSummary = '';
+  }
+
+  function loadExample() {
+    document.getElementById('input').value = `@compte1 : ꧄⸻꧄⸻꧄⸻꧄⸻ انسخ وخرب البثوث
+@compte2 : ꧄ ⸻ ꧄ ⸻ ꧄ ⸻ انسخ وخرب البثوث
+@compte3 : signalement
+@compte4 : ꧄⸻꧄⸻꧄⸻
+@compte5 : انسخ وخرب البثوث
+@vrai_abonne : Salam frère, continue ton live`;
+    analyze();
+  }
+
+  function renderRules() {
+    const div = document.getElementById('rulesList');
+    div.innerHTML = getSuspiciousTerms().map(t => `<span>${escapeHtml(t)}</span>`).join('');
+  }
+
+  function saveBlacklist() {
+    localStorage.setItem('tiktokAntiSpamBlacklist', document.getElementById('blacklistBox').value);
+  }
+
+  function loadBlacklist() {
+    document.getElementById('blacklistBox').value = localStorage.getItem('tiktokAntiSpamBlacklist') || '';
+  }
+
+  function clearBlacklist() {
+    localStorage.removeItem('tiktokAntiSpamBlacklist');
+    document.getElementById('blacklistBox').value = '';
+  }
+
+  function saveCustomTerms() {
+    localStorage.setItem('tiktokAntiSpamCustomTerms', document.getElementById('customTermsBox').value);
+    renderRules();
+  }
+
+  function loadCustomTerms() {
+    document.getElementById('customTermsBox').value = localStorage.getItem('tiktokAntiSpamCustomTerms') || '';
+    renderRules();
+  }
+
+  loadBlacklist();
+  loadCustomTerms();
+  renderRules();
+</script>
+</body>
+</html>
